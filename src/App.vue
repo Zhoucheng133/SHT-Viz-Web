@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
@@ -14,8 +15,11 @@ import {
   Moon, 
   BarChart2,
   Clock,
-  Laptop
+  Laptop,
+  Languages
 } from 'lucide-vue-next'
+
+const { t, locale } = useI18n()
 
 // Reactive state
 const currentTemp = ref<number | null>(null)
@@ -30,6 +34,24 @@ const loading = ref<boolean>(false)
 // Theme state: 'auto' | 'light' | 'dark'
 const themeMode = ref<string>('auto')
 const isDark = ref<boolean>(true)
+
+// Language switch
+const toggleLocale = () => {
+  const locales = ['zh-CN', 'zh-TW', 'en']
+  const currentIndex = locales.indexOf(locale.value)
+  const nextLocale = locales[(currentIndex + 1) % locales.length]
+  locale.value = nextLocale
+  localStorage.setItem('locale', nextLocale)
+}
+
+const getLocaleName = (l: string) => {
+  switch(l) {
+    case 'zh-CN': return '简体中文';
+    case 'zh-TW': return '繁體中文';
+    case 'en': return 'English';
+    default: return l;
+  }
+}
 
 // Charts refs
 const todayChartRef = ref<HTMLElement | null>(null)
@@ -168,16 +190,15 @@ const renderTodayChart = (data: any[]) => {
       }
     },
     legend: {
-      data: ['Temperature (°C)', 'Humidity (%)'],
+      data: [t('chart.tempName'), t('chart.humiName')],
       textStyle: { color: textColor },
       top: 0,
       itemWidth: 25,
       itemHeight: 14,
       itemGap: 20,
       selected: {
-        'Temperature (°C)': true,
-        'Humidity (°C)': false, // or handle humidity
-        'Humidity (%)': false
+        [t('chart.tempName')]: true,
+        [t('chart.humiName')]: false
       }
     },
     grid: {
@@ -197,30 +218,30 @@ const renderTodayChart = (data: any[]) => {
     yAxis: [
       {
         type: 'value',
-        name: 'Temp (°C)',
+        name: t('chart.tempUnit'),
         position: 'left',
         scale: true,
         min: (value: { min: number; max: number }) => Math.floor(value.min),
         max: (value: { min: number; max: number }) => Math.ceil(value.max),
         splitLine: { lineStyle: { color: gridColor } },
-        axisLabel: { formatter: '{value} °C' },
+        axisLabel: { formatter: `{value} ${t('chart.tempUnit')}` },
         axisLine: { lineStyle: { color: '#ef4444' } }
       },
       {
         type: 'value',
-        name: 'Humi (%)',
+        name: t('chart.humiUnit'),
         position: 'right',
         scale: true,
         min: (value: { min: number; max: number }) => Math.max(0, Math.floor(value.min - 2)),
         max: (value: { min: number; max: number }) => Math.min(100, Math.ceil(value.max + 2)),
         splitLine: { show: false },
-        axisLabel: { formatter: '{value} %' },
+        axisLabel: { formatter: `{value} ${t('chart.humiUnit')}` },
         axisLine: { lineStyle: { color: '#3b82f6' } }
       }
     ],
     series: [
       {
-        name: 'Temperature (°C)',
+        name: t('chart.tempName'),
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -235,7 +256,7 @@ const renderTodayChart = (data: any[]) => {
         }
       },
       {
-        name: 'Humidity (%)',
+        name: t('chart.humiName'),
         type: 'line',
         yAxisIndex: 1,
         smooth: true,
@@ -296,15 +317,15 @@ const renderRecentChart = (tempData: any[], humiData: any[]) => {
       }
     },
     legend: {
-      data: ['Max Temp', 'Min Temp', 'Max Humidity', 'Min Humidity'],
+      data: [t('chart.maxTemp'), t('chart.minTemp'), t('chart.maxHumidity'), t('chart.minHumidity')],
       textStyle: { color: textColor },
       top: 0,
       itemWidth: 25,
       itemHeight: 12,
       itemGap: 15,
       selected: {
-        'Max Humidity': false,
-        'Min Humidity': false
+        [t('chart.maxHumidity')]: false,
+        [t('chart.minHumidity')]: false
       }
     },
     grid: {
@@ -347,7 +368,7 @@ const renderRecentChart = (tempData: any[], humiData: any[]) => {
     ],
     series: [
       {
-        name: 'Max Temp',
+        name: t('chart.maxTemp'),
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -356,7 +377,7 @@ const renderRecentChart = (tempData: any[], humiData: any[]) => {
         lineStyle: { width: 2, type: 'solid' }
       },
       {
-        name: 'Min Temp',
+        name: t('chart.minTemp'),
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -365,7 +386,7 @@ const renderRecentChart = (tempData: any[], humiData: any[]) => {
         lineStyle: { width: 2, type: 'dashed' }
       },
       {
-        name: 'Max Humidity',
+        name: t('chart.maxHumidity'),
         type: 'line',
         yAxisIndex: 1,
         smooth: true,
@@ -375,7 +396,7 @@ const renderRecentChart = (tempData: any[], humiData: any[]) => {
         lineStyle: { width: 2, type: 'solid' }
       },
       {
-        name: 'Min Humidity',
+        name: t('chart.minHumidity'),
         type: 'line',
         yAxisIndex: 1,
         smooth: true,
@@ -452,34 +473,43 @@ onUnmounted(() => {
         <div class="flex items-center space-x-3">
           <img src="/icon.svg" alt="" class="w-9 h-9">
           <div>
-            <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
-              Environmental Monitor
+             <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">
+              {{ t('title') }}
             </h1>
             <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Clock class="w-3 h-3" /> Updated: {{ lastUpdated }}
+              <Clock class="w-3 h-3" /> {{ t('updated') }}: {{ lastUpdated }}
             </p>
           </div>
         </div>
 
         <div class="flex items-center space-x-2 sm:space-x-4">
           <button 
+            @click="toggleLocale" 
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5 px-3"
+            title="Switch Language"
+          >
+            <Languages class="w-4 h-4 text-indigo-500" />
+            <span class="text-xs font-medium">{{ getLocaleName(locale) }}</span>
+          </button>
+
+          <button 
             @click="refreshAll" 
             class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all flex items-center gap-1.5 text-sm font-medium shadow-sm active:scale-95 cursor-pointer"
-            title="Refresh Data"
+            :title="t('refresh')"
           >
             <RefreshCw class="w-4 h-4" />
-            <span class="hidden sm:inline">Refresh</span>
+            <span class="hidden sm:inline">{{ t('refresh') }}</span>
           </button>
 
           <button 
             @click="toggleTheme" 
             class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5 px-3"
-            :title="`Theme: ${themeMode.charAt(0).toUpperCase() + themeMode.slice(1)} (Click to switch)`"
+            :title="`${t('theme.clickToSwitch')}`"
           >
             <Laptop v-if="themeMode === 'auto'" class="w-4 h-4 text-blue-500" />
             <Sun v-else-if="themeMode === 'light'" class="w-4 h-4 text-amber-500" />
             <Moon v-else class="w-4 h-4 text-indigo-400" />
-            <span class="text-xs font-medium capitalize hidden sm:inline">{{ themeMode }}</span>
+            <span class="text-xs font-medium capitalize hidden sm:inline">{{ t(`theme.${themeMode}`) }}</span>
           </button>
         </div>
       </div>
@@ -495,7 +525,7 @@ onUnmounted(() => {
         <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow group">
           <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-red-500/10 rounded-full blur-xl group-hover:bg-red-500/20 transition-all"></div>
           <div class="flex items-center justify-between mb-4">
-            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Current Temperature</span>
+            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('currentTemp') }}</span>
             <div class="p-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-500 dark:text-red-400">
               <Thermometer class="w-5 h-5" />
             </div>
@@ -507,9 +537,9 @@ onUnmounted(() => {
             <span class="text-xl font-bold text-slate-500 dark:text-slate-400">°C</span>
           </div>
           <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            <span>SHT30 Sensor</span>
+            <span>{{ t('shtSensor') }}</span>
             <span class="inline-flex items-center text-emerald-600 dark:text-emerald-400 font-medium">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-ping"></span> Live
+              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-ping"></span> {{ t('live') }}
             </span>
           </div>
         </div>
@@ -518,7 +548,7 @@ onUnmounted(() => {
         <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow group">
           <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all"></div>
           <div class="flex items-center justify-between mb-4">
-            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Current Humidity</span>
+            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('currentHumidity') }}</span>
             <div class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-500 dark:text-blue-400">
               <Droplets class="w-5 h-5" />
             </div>
@@ -530,9 +560,9 @@ onUnmounted(() => {
             <span class="text-xl font-bold text-slate-500 dark:text-slate-400">%</span>
           </div>
           <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            <span>Relative Humidity</span>
+            <span>{{ t('relativeHumidity') }}</span>
             <span class="inline-flex items-center text-emerald-600 dark:text-emerald-400 font-medium">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-ping"></span> Live
+              <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-ping"></span> {{ t('live') }}
             </span>
           </div>
         </div>
@@ -541,7 +571,7 @@ onUnmounted(() => {
         <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow group">
           <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-amber-500/10 rounded-full blur-xl group-hover:bg-amber-500/20 transition-all"></div>
           <div class="flex items-center justify-between mb-4">
-            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Today's Temperature</span>
+            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('todayTemp') }}</span>
             <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 dark:text-amber-400">
               <Sun class="w-5 h-5" />
             </div>
@@ -549,7 +579,7 @@ onUnmounted(() => {
           <div class="grid grid-cols-2 gap-2">
             <div>
               <div class="text-xs text-slate-400 flex items-center gap-1 mb-1">
-                <TrendingUp class="w-3.5 h-3.5 text-red-500" /> Max
+                <TrendingUp class="w-3.5 h-3.5 text-red-500" /> {{ t('max') }}
               </div>
               <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {{ todayMaxTemp !== null ? todayMaxTemp : '--' }}<span class="text-sm font-normal text-slate-500">°C</span>
@@ -557,7 +587,7 @@ onUnmounted(() => {
             </div>
             <div>
               <div class="text-xs text-slate-400 flex items-center gap-1 mb-1">
-                <TrendingDown class="w-3.5 h-3.5 text-blue-500" /> Min
+                <TrendingDown class="w-3.5 h-3.5 text-blue-500" /> {{ t('min') }}
               </div>
               <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {{ todayMinTemp !== null ? todayMinTemp : '--' }}<span class="text-sm font-normal text-slate-500">°C</span>
@@ -565,7 +595,7 @@ onUnmounted(() => {
             </div>
           </div>
           <div class="mt-3 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            Daily peak & valley records
+            {{ t('dailyPeak') }}
           </div>
         </div>
 
@@ -573,7 +603,7 @@ onUnmounted(() => {
         <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow group">
           <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl group-hover:bg-cyan-500/20 transition-all"></div>
           <div class="flex items-center justify-between mb-4">
-            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Today's Humidity</span>
+            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ t('todayHumidity') }}</span>
             <div class="p-2 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 text-cyan-500 dark:text-cyan-400">
               <Droplets class="w-5 h-5" />
             </div>
@@ -581,7 +611,7 @@ onUnmounted(() => {
           <div class="grid grid-cols-2 gap-2">
             <div>
               <div class="text-xs text-slate-400 flex items-center gap-1 mb-1">
-                <TrendingUp class="w-3.5 h-3.5 text-cyan-500" /> Max
+                <TrendingUp class="w-3.5 h-3.5 text-cyan-500" /> {{ t('max') }}
               </div>
               <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {{ todayMaxHumidity !== null ? todayMaxHumidity : '--' }}<span class="text-sm font-normal text-slate-500">%</span>
@@ -589,7 +619,7 @@ onUnmounted(() => {
             </div>
             <div>
               <div class="text-xs text-slate-400 flex items-center gap-1 mb-1">
-                <TrendingDown class="w-3.5 h-3.5 text-blue-400" /> Min
+                <TrendingDown class="w-3.5 h-3.5 text-blue-400" /> {{ t('min') }}
               </div>
               <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {{ todayMinHumidity !== null ? todayMinHumidity : '--' }}<span class="text-sm font-normal text-slate-500">%</span>
@@ -597,7 +627,7 @@ onUnmounted(() => {
             </div>
           </div>
           <div class="mt-3 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            Daily moisture bounds
+            {{ t('dailyMoisture') }}
           </div>
         </div>
 
@@ -613,10 +643,10 @@ onUnmounted(() => {
               <div class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-500">
                 <BarChart2 class="w-4 h-4" />
               </div>
-              <h2 class="font-bold text-base text-slate-900 dark:text-white">Today's Weather Curve</h2>
+              <h2 class="font-bold text-base text-slate-900 dark:text-white">{{ t('todayCurve') }}</h2>
             </div>
             <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
-              24 Hours
+              {{ t('hours24') }}
             </span>
           </div>
           <div class="flex-1 w-full min-h-[300px]" ref="todayChartRef"></div>
@@ -629,10 +659,10 @@ onUnmounted(() => {
               <div class="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-500">
                 <Calendar class="w-4 h-4" />
               </div>
-              <h2 class="font-bold text-base text-slate-900 dark:text-white">Last 60 Days Analytics</h2>
+              <h2 class="font-bold text-base text-slate-900 dark:text-white">{{ t('recent60Days') }}</h2>
             </div>
             <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">
-              Max & Min Range
+              {{ t('rangeMaxMin') }}
             </span>
           </div>
           <div class="flex-1 w-full min-h-[300px]" ref="recentChartRef"></div>
@@ -644,7 +674,7 @@ onUnmounted(() => {
 
     <!-- Footer -->
     <footer class="py-6 border-t border-slate-200 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-500">
-      <p>SHT Sensor Environmental Monitoring System &bull; Built with Vue 3, Tailwind CSS & ECharts</p>
+      <p>{{ t('footerText') }}</p>
     </footer>
   </div>
 </template>
