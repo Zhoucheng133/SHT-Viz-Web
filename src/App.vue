@@ -36,21 +36,11 @@ const themeMode = ref<string>('auto')
 const isDark = ref<boolean>(true)
 
 // Language switch
-const toggleLocale = () => {
-  const locales = ['zh-CN', 'zh-TW', 'en']
-  const currentIndex = locales.indexOf(locale.value)
-  const nextLocale = locales[(currentIndex + 1) % locales.length]
-  locale.value = nextLocale
-  localStorage.setItem('locale', nextLocale)
-}
-
-const getLocaleName = (l: string) => {
-  switch(l) {
-    case 'zh-CN': return '简体中文';
-    case 'zh-TW': return '繁體中文';
-    case 'en': return 'English';
-    default: return l;
-  }
+const changeLocale = (event: Event) => {
+  const target = event.target as HTMLSelectElement
+  const selectedLocale = target.value
+  locale.value = selectedLocale
+  localStorage.setItem('locale', selectedLocale)
 }
 
 // Charts refs
@@ -483,14 +473,22 @@ onUnmounted(() => {
         </div>
 
         <div class="flex items-center space-x-2 sm:space-x-4">
-          <button 
-            @click="toggleLocale" 
-            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all shadow-sm active:scale-95 cursor-pointer flex items-center gap-1.5 px-3"
-            title="Switch Language"
-          >
-            <Languages class="w-4 h-4 text-indigo-500" />
-            <span class="text-xs font-medium">{{ getLocaleName(locale) }}</span>
-          </button>
+          <div class="relative flex items-center">
+            <div class="absolute left-2.5 pointer-events-none text-indigo-500 flex items-center">
+              <Languages class="w-4 h-4" />
+            </div>
+            <select 
+              :value="locale"
+              @change="changeLocale"
+              class="appearance-none pl-8 pr-8 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all text-xs font-medium shadow-sm active:scale-95 cursor-pointer focus:outline-none"
+              title="Select Language"
+            >
+              <option value="zh-CN">简体中文</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="en">English</option>
+            </select>
+            <div class="absolute right-2.5 pointer-events-none text-slate-400 text-[10px]">▼</div>
+          </div>
 
           <button 
             @click="refreshAll" 
