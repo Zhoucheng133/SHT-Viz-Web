@@ -3,7 +3,7 @@ export const enUS={
   updated: "Updated",
   refresh: "Refresh",
   live: "Live",
-  shtSensor: "SHT30 Sensor",
+  shtSensor: "SHT Sensor",
   currentTemp: "Current Temperature",
   currentHumidity: "Current Humidity",
   relativeHumidity: "Relative Humidity",

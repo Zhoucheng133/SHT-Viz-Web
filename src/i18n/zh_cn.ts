@@ -3,7 +3,7 @@ export const zhCN={
   updated: "更新时间",
   refresh: "刷新",
   live: "实时",
-  shtSensor: "SHT30 传感器",
+  shtSensor: "SHT 传感器",
   currentTemp: "当前温度",
   currentHumidity: "当前湿度",
   relativeHumidity: "相对湿度",

@@ -3,7 +3,7 @@ export const zhTW={
   updated: "更新時間",
   refresh: "重新整理",
   live: "即時",
-  shtSensor: "SHT30 感測器",
+  shtSensor: "SHT 感測器",
   currentTemp: "當前溫度",
   currentHumidity: "當前濕度",
   relativeHumidity: "相對濕度",
