@@ -23,9 +23,12 @@ const getInitialLocale = () => {
   return 'en';
 };
 
+const initialLocale = getInitialLocale();
+document.documentElement.lang = initialLocale;
+
 const i18n = createI18n({
   legacy: false,
-  locale: getInitialLocale(),
+  locale: initialLocale,
   fallbackLocale: 'en',
   messages: {
     en: enUS,

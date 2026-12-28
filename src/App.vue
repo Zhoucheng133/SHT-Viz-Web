@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import * as echarts from 'echarts'
@@ -66,6 +66,12 @@ const currentThemeLabel = computed(() => {
 const currentThemeIcon = computed(() => {
   return themeOptions.value.find(o => o.value === themeMode.value)?.icon ?? Laptop
 })
+
+// Keep browser-facing language metadata in sync with i18n locale
+watch(locale, (newLocale) => {
+  document.documentElement.lang = newLocale
+  document.title = t('title')
+}, { immediate: true })
 
 // Language switch
 const selectLocale = (selectedLocale: string) => {
